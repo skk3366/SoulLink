@@ -8,8 +8,8 @@ SoulLink 是一个私人定制的 AI 语音陪伴系统。它不是工具，而�
 ## 核心理念
 
 - **隐私至上**：所有数据存储在本地，对话不会上传到任何第三方平台
-- **真实对话**：基于 DeepSeek 大模型，不是关键词匹配，是真正的理解
-- **语音交互**：像跟真人打电话一样自然交流
+- **真实对话**：基于 MiniMax 大语言模型，不是关键词匹配，是真正的理解
+- **语音交互**：MiniMax 语音合成 + 流式传输，像跟真人打电话一样自然交流
 - **长期记忆**：它记得你的生活、情绪、聊过的每一件事
 - **温柔而坚定**：平时像好友，你失控时会严厉地拉你回来
 
@@ -19,64 +19,86 @@ SoulLink 是一个私人定制的 AI 语音陪伴系统。它不是工具，而�
 |------|---------|
 | 前端 | Flutter (Dart) — 手机 + 桌面双端 |
 | 后端 | Python FastAPI — 本地服务 |
-| AI 对话 | DeepSeek API（按量付费） |
-| 语音识别 (ASR) | 本地 Whisper（OpenAI 开源） |
-| 语音合成 (TTS) | 本地 GPT-SoVITS（用户声音克隆） |
+| AI 对话 | MiniMax Text-01（大语言模型） |
+| 语音合成 (TTS) | MiniMax Speech-02（流式语音合成） |
 | 数据存储 | SQLite（本地） |
-| 前后端通信 | REST API + WebSocket |
+| 前后端通信 | REST API + WebSocket（流式对话） |
 
 ## 系统架构
 
 ```
-┌─────────────────────────────────────────┐
-│         电脑本地后台 (Python)            │
-│                                         │
-│  Whisper ──→ FastAPI 服务 ←── DeepSeek  │
-│  GPT-SoVITS ──┘    │        └── SQLite  │
-└─────────────────────┼───────────────────┘
-                      │ WiFi / 本地网络
-             ┌────────┴────────┐
-             │                 │
-      手机 Flutter App    电脑 Flutter 桌面
+┌──────────────────────────────────────────┐
+│          电脑本地后台 (Python)            │
+│                                          │
+│  FastAPI 服务 ──→ MiniMax Text-01 (对话)  │
+│       │         └→ MiniMax Speech-02 (语音)│
+│       └──→ SQLite (本地记忆存储)          │
+└──────────────────────┼───────────────────┘
+                       │ WiFi / 本地网络
+              ┌────────┴────────┐
+              │                 │
+       手机 Flutter App    电脑 Flutter 桌面
 ```
 
 ## 语音流水线
 
 ```
-用户说话 → Whisper(语音→文字) → DeepSeek(思考回复) → GPT-SoVITS(文字→语音) → 播放
+用户输入 → MiniMax Text-01(理解+生成回复) → MiniMax Speech-02(文字→语音流) → 实时播放
 ```
 
-## 用户画像
+## 主要功能
 
-- 20 岁男性大学生
-- 内向，自控力较弱
-- 需要：时间管理、作息规范、情绪陪伴、冲动干预（主动求助型）
-- 硬件：Ryzen 9 7940HX + RTX 4070 (8GB) + 32GB RAM
+- **流式对话**：WebSocket 实时传输，打字机效果逐字显示
+- **语音合成**：MiniMax TTS 高质量语音输出，支持多种音色
+- **角色系统**：可自定义 AI 伙伴的姓名、性格、说话风格
+- **长期记忆**：记住用户的生活细节和对话历史
+- **双端适配**：Flutter 跨平台，手机和桌面共用一套代码
+- **隐私保护**：所有数据本地存储，API Key 本地管理
 
-## 角色设定
+## 项目结构
 
-- 性别：女性
-- 性格：平时温柔好友，用户失控时严厉管教
-- 声音：用户自行录制+变声器转女声 → GPT-SoVITS 克隆
-- 交互模式：用户主动为主，定时提醒为辅（吃饭/睡觉等）
+```
+SoulLink/
+├── frontend/            # Flutter 前端
+│   └── lib/
+│       └── main.dart    # 聊天界面 + 设置面板 + WebSocket 通信
+├── backend/             # Python 后端
+│   └── server.py        # FastAPI 服务 + MiniMax API 对接
+├── data/                # 本地数据（git 不跟踪）
+├── docs/                # 设计文档
+│   └── prompt-design.md # AI 角色提示词设计
+└── knowledge/           # 技术调研文档
+```
 
-## 开发路线
+## Getting Started
 
-| 阶段 | 内容 | 产出 |
-|------|------|------|
-| 第一步 | 搭环境 + 纯文字聊天 | 能跟 DeepSeek 对话的 Flutter App |
-| 第二步 | 接入语音 (ASR + TTS) | 能语音对话 |
-| 第三步 | 长期记忆 + 角色人设 | 记得用户、有个性 |
-| 第四步 | 主动提醒 + 打磨 | 定时提醒、静音模式、体验优化 |
+### Prerequisites
 
-## 参考项目
+- Flutter SDK 3.x
+- Python 3.10+
+- MiniMax API Key（[注册地址](https://platform.minimaxi.com/)）
 
-- **猫娘计划 N.E.K.O.**（MIT 开源，已上架 Steam）
-  - GitHub: `Project-N-E-K-O/N.E.K.O`
-  - 重点参考：记忆系统、语音处理、TTS 客户端、角色提示词设计
-  - 定位偏二次元桌宠，我们的项目偏生活陪伴，架构思路可借鉴
+### Backend
 
-## 关联项目
+```bash
+cd backend
+pip install fastapi uvicorn openai
+python server.py
+# 服务启动在 http://localhost:8080
+```
 
-- 旧版：`E:\ai探索计划\小暖-陪伴助手`（PWA 网页版，关键词匹配，已停止开发）
-- SoulLink 是小暖的完全重制升级版
+### Frontend
+
+```bash
+cd frontend
+flutter pub get
+flutter run
+```
+
+### Configure
+
+启动后在 App 设置页面填入 MiniMax API Key 即可使用。
+
+## License
+
+MIT
